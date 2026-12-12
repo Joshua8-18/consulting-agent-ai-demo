@@ -106,6 +106,34 @@ class AppSmokeTests(unittest.TestCase):
 
         self.assertFalse(app.exception)
 
+    def test_legacy_profit_analysis_session_is_migrated(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        app = AppTest.from_file(str(app_path))
+        app.session_state["profit_analysis"] = {
+            "revenue": 12_500_000,
+            "variable_cost_total": 9_000_000,
+            "fixed_cost": 4_000_000,
+            "price": 250,
+            "volume": 50_000,
+            "variable_cost_per_unit": 180,
+            "gross_profit": -500_000,
+            "gross_margin_pct": 28,
+            "breakeven_volume": 57_142.857,
+        }
+        app.session_state["tam_analysis"] = {
+            "tam_monthly_inr": 0,
+            "tam_yearly_inr": 0,
+        }
+
+        app.run(timeout=90)
+
+        self.assertEqual(app.session_state["profit_analysis"]["gross_profit"], 3_500_000)
+        self.assertEqual(
+            app.session_state["profit_analysis"]["profit_after_fixed_costs"],
+            -500_000,
+        )
+        self.assertFalse(app.exception)
+
 
 if __name__ == "__main__":
     unittest.main()

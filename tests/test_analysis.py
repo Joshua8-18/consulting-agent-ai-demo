@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from utils.analysis import quick_profitability_calc, quick_tam_calc
+from utils.analysis import generate_recommendations, quick_profitability_calc, quick_tam_calc
 
 
 class AnalysisCalculationTests(unittest.TestCase):
@@ -20,6 +20,20 @@ class AnalysisCalculationTests(unittest.TestCase):
 
         self.assertTrue(math.isinf(result["breakeven_volume"]))
         self.assertEqual(result["profit_after_fixed_costs"], -500)
+
+    def test_legacy_recommendations_keep_gross_and_net_profit_distinct(self):
+        recommendations = generate_recommendations({
+            "profit": {
+                "revenue": 2000,
+                "variable_cost_total": 800,
+                "fixed_cost": 500,
+                "gross_profit": 700,
+            },
+            "tam": {},
+        })
+
+        self.assertIn("Gross Profit: ₹1,200", recommendations)
+        self.assertIn("Profit after Fixed Costs: ₹700", recommendations)
 
     def test_zero_market_inputs_produce_zero_sized_tam(self):
         result = quick_tam_calc(0, 0, 0, 0)
