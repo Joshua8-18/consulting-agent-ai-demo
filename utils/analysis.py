@@ -33,7 +33,8 @@ def structure_problem_mece(problem: str, frameworks: list):
 def quick_profitability_calc(price, volume, var_cost, fixed_cost):
     revenue = price * volume
     var_total = var_cost * volume
-    gross_profit = revenue - var_total - fixed_cost
+    gross_profit = revenue - var_total
+    profit_after_fixed_costs = gross_profit - fixed_cost
     gross_margin_pct = ((revenue - var_total) / revenue * 100) if revenue else 0.0
     breakeven_volume = (fixed_cost / max(1e-9, (price - var_cost))) if price > var_cost else float("inf")
     return {
@@ -44,6 +45,7 @@ def quick_profitability_calc(price, volume, var_cost, fixed_cost):
         "volume": volume,
         "variable_cost_per_unit": var_cost,
         "gross_profit": gross_profit,
+        "profit_after_fixed_costs": profit_after_fixed_costs,
         "gross_margin_pct": gross_margin_pct,
         "breakeven_volume": breakeven_volume
     }
@@ -77,6 +79,10 @@ def generate_recommendations(analysis):
     rev = float(p.get("revenue", 0) or 0)
     var_total = float(p.get("variable_cost_total", 0) or 0)
     gp = float(p.get("gross_profit", 0) or 0)
+    fixed_cost = float(p.get("fixed_cost", 0) or 0)
+    profit_after_fixed_costs = float(
+        p.get("profit_after_fixed_costs", gp - fixed_cost) or 0
+    )
     gm = float(p.get("gross_margin_pct", 0.0) or 0.0)
     be = p.get("breakeven_volume", float("inf"))
     tam_m = float(t.get("tam_monthly_inr", 0) or 0)
@@ -582,7 +588,11 @@ def generate_recommendations(analysis):
 
     be_text = f"{be:,.0f}" if isinstance(be, (int, float)) and be != float('inf') else "n/a"
     lines.append(f"- Current GM%: {gm:.1f}% | Breakeven volume: {be_text} orders/mo")
-    lines.append(f"- Revenue: {inr(rev)} | Gross Profit: {inr(gp)} | TAM (Yearly): {inr(tam_y)}")
+    lines.append(
+        f"- Revenue: {inr(rev)} | Gross Profit: {inr(gp)} | "
+        f"Profit after Fixed Costs: {inr(profit_after_fixed_costs)} | "
+        f"TAM (Yearly): {inr(tam_y)}"
+    )
 
     # Strategic Options
     lines.append("\n### Strategic Options")
