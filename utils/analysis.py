@@ -80,9 +80,11 @@ def generate_recommendations(analysis):
     var_total = float(p.get("variable_cost_total", 0) or 0)
     gp = float(p.get("gross_profit", 0) or 0)
     fixed_cost = float(p.get("fixed_cost", 0) or 0)
-    profit_after_fixed_costs = float(
-        p.get("profit_after_fixed_costs", gp - fixed_cost) or 0
-    )
+    if "profit_after_fixed_costs" in p:
+        profit_after_fixed_costs = float(p.get("profit_after_fixed_costs") or 0)
+    else:
+        profit_after_fixed_costs = gp
+        gp += fixed_cost
     gm = float(p.get("gross_margin_pct", 0.0) or 0.0)
     be = p.get("breakeven_volume", float("inf"))
     tam_m = float(t.get("tam_monthly_inr", 0) or 0)
