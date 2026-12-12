@@ -1,0 +1,9 @@
+[theme]
+primaryColor = "#4F46E5"            # Indigo accent
+backgroundColor = "#000000"          # Black background
+secondaryBackgroundColor = "#111827" # Dark grey for cards/containers
+textColor = "#F8FAFC"               # Near-white text for contrast
+font = "sans serif"                 # Clean default font
+
+[server]
+maxUploadSize = 10
