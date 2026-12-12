@@ -32,6 +32,17 @@ def _invalidate_generated_recommendations() -> None:
     st.session_state.pop("analysis", None)
 
 
+def _migrate_profit_analysis_result(profit_data: dict) -> None:
+    if "profit_after_fixed_costs" in profit_data:
+        return
+
+    legacy_profit_after_fixed_costs = profit_data["gross_profit"]
+    profit_data["gross_profit"] = (
+        legacy_profit_after_fixed_costs + profit_data["fixed_cost"]
+    )
+    profit_data["profit_after_fixed_costs"] = legacy_profit_after_fixed_costs
+
+
 # LLM provider helpers
 
 def _build_recs_prompt(analysis: dict) -> str:
@@ -143,6 +154,8 @@ def main():
         layout="wide",
         initial_sidebar_state="expanded"
     )
+    if "profit_analysis" in st.session_state:
+        _migrate_profit_analysis_result(st.session_state["profit_analysis"])
     
     # App introduction
     st.markdown("""
