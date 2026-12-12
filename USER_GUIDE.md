@@ -13,7 +13,7 @@ The primary navigation follows this workflow. Secondary analysis, scenario plann
 ## Main sections
 
 - **Problem Structure:** Enter a problem statement and objective, choose analysis frameworks, and create an issue breakdown.
-- **Financial Analysis:** Estimate monthly revenue, gross profit, gross margin, break-even volume, and TAM. Gross profit includes fixed costs; gross margin is calculated before fixed costs.
+- **Financial Analysis:** Estimate monthly revenue, gross profit (revenue less variable costs), profit after fixed costs, gross margin, break-even volume, and TAM.
 - **Competitor Analysis:** Upload a CSV with a `name`, `company`, `competitor`, or `brand` column and at least one numeric metric. Use market share values from 0 to 100. Column names and formatted numbers are normalized during upload.
 - **Recommendations:** Produce draft recommendations from the available analysis. Optional AI providers require a configured API key and send the supplied analysis to that provider.
 - **Advanced Analytics and Scenario Planning:** Explore charts and simple what-if comparisons based on current session inputs.

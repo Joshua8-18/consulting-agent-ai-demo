@@ -5,7 +5,7 @@ A Streamlit prototype for structuring business cases, exploring basic unit econo
 ## What it does
 
 - Structures a business problem into selected workstreams.
-- Calculates monthly revenue, gross profit, gross margin, break-even volume, and an estimated TAM.
+- Calculates monthly revenue, gross profit, profit after fixed costs, gross margin, break-even volume, and an estimated TAM.
 - Summarizes competitor data, including market concentration when market-share data is supplied.
 - Provides scenario comparisons, illustrative industry ranges, and rule-based recommendations.
 - Exports recommendations as PowerPoint, Markdown, and JSON.

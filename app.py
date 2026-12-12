@@ -512,13 +512,18 @@ def main():
                 profit_results = quick_profitability_calc(price, volume, var_cost, fixed_cost)
                 st.session_state["profit_analysis"] = profit_results
                 
-                col_a, col_b, col_c = st.columns(3)
+                col_a, col_b, col_c, col_d = st.columns(4)
                 with col_a:
                     st.metric("Revenue", f"₹{profit_results['revenue']:,.0f}")
                 with col_b:
                     st.metric("Gross Profit", f"₹{profit_results['gross_profit']:,.0f}")
                 with col_c:
-                    st.metric("Margin %", f"{profit_results['gross_margin_pct']:.1f}%")
+                    st.metric(
+                        "Profit after Fixed Costs",
+                        f"₹{profit_results['profit_after_fixed_costs']:,.0f}",
+                    )
+                with col_d:
+                    st.metric("Gross Margin %", f"{profit_results['gross_margin_pct']:.1f}%")
                 
                 # Additional insights
                 if profit_results['gross_margin_pct'] > 30:
@@ -872,7 +877,7 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                 profit_data = st.session_state["profit_analysis"]
                 
                 # Key metrics in a dashboard layout
-                col1, col2, col3, col4 = st.columns(4)
+                col1, col2, col3, col4, col5 = st.columns(5)
                 with col1:
                     st.metric(
                         "Revenue", 
@@ -887,11 +892,17 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                     )
                 with col3:
                     st.metric(
+                        "Profit after Fixed Costs",
+                        f"₹{profit_data['profit_after_fixed_costs']:,.0f}",
+                        delta="Monthly",
+                    )
+                with col4:
+                    st.metric(
                         "Breakeven Volume", 
                         f"{profit_data.get('breakeven_volume', 0):,.0f}",
                         delta="Units/month"
                     )
-                with col4:
+                with col5:
                     margin_pct = profit_data['gross_margin_pct']
                     margin_status = "↗️" if margin_pct > 25 else "→" if margin_pct > 15 else "↘️"
                     st.metric(
@@ -908,12 +919,25 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                 var_costs = profit_data.get('variable_cost_total', revenue * 0.6)
                 fixed_costs = profit_data.get('fixed_cost', revenue * 0.2)
                 gross_profit = profit_data['gross_profit']
+                profit_after_fixed_costs = profit_data['profit_after_fixed_costs']
                 
                 # Create a simple bar chart showing cost breakdown
                 breakdown_data = pd.DataFrame({
-                    'Category': ['Revenue', 'Variable Costs', 'Fixed Costs', 'Gross Profit'],
-                    'Amount': [revenue, -var_costs, -fixed_costs, gross_profit],
-                    'Color': ['#2E8B57', '#DC143C', '#FF6347', '#32CD32']
+                    'Category': [
+                        'Revenue',
+                        'Variable Costs',
+                        'Gross Profit',
+                        'Fixed Costs',
+                        'Profit after Fixed Costs',
+                    ],
+                    'Amount': [
+                        revenue,
+                        -var_costs,
+                        gross_profit,
+                        -fixed_costs,
+                        profit_after_fixed_costs,
+                    ],
+                    'Color': ['#2E8B57', '#DC143C', '#32CD32', '#FF6347', '#2E8B57']
                 })
                 
                 fig = px.bar(
@@ -1089,13 +1113,16 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                 
                 st.metric("Revenue", f"₹{opt_revenue:,.0f}", delta=f"+{opt_revenue_growth}%")
                 st.metric("Margin", f"{opt_margin:.1f}%", delta=f"+{opt_margin_improvement}%")
-                st.metric("Profit", f"₹{opt_profit:,.0f}")
+                st.metric("Profit after Fixed Costs", f"₹{opt_profit:,.0f}")
             
             with col2:
                 st.subheader("📊 Base Scenario")
                 st.metric("Revenue", f"₹{base_revenue:,.0f}", delta="Current")
                 st.metric("Margin", f"{base_margin:.1f}%", delta="Current")
-                st.metric("Profit", f"₹{base_data['gross_profit']:,.0f}")
+                st.metric(
+                    "Profit after Fixed Costs",
+                    f"₹{base_data['profit_after_fixed_costs']:,.0f}",
+                )
             
             with col3:
                 st.subheader("⚠️ Pessimistic Scenario")
@@ -1108,7 +1135,7 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                 
                 st.metric("Revenue", f"₹{pess_revenue:,.0f}", delta=f"-{pess_revenue_decline}%")
                 st.metric("Margin", f"{pess_margin:.1f}%", delta=f"-{pess_margin_decline}%")
-                st.metric("Profit", f"₹{pess_profit:,.0f}")
+                st.metric("Profit after Fixed Costs", f"₹{pess_profit:,.0f}")
             
             # Scenario comparison chart
             st.subheader("📈 Scenario Comparison")
@@ -1116,7 +1143,11 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
             scenario_data = pd.DataFrame({
                 'Scenario': ['Pessimistic', 'Base', 'Optimistic'],
                 'Revenue': [pess_revenue, base_revenue, opt_revenue],
-                'Profit': [pess_profit, base_data['gross_profit'], opt_profit],
+                'Profit after Fixed Costs': [
+                    pess_profit,
+                    base_data['profit_after_fixed_costs'],
+                    opt_profit,
+                ],
                 'Margin': [pess_margin, base_margin, opt_margin]
             })
             
@@ -1139,8 +1170,8 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
             fig2 = px.bar(
                 scenario_data, 
                 x='Scenario', 
-                y='Profit',
-                title="Profit Comparison Across Scenarios",
+                y='Profit after Fixed Costs',
+                title="Profit after Fixed Costs Across Scenarios",
                 color='Scenario',
                 color_discrete_map={
                     'Pessimistic': '#FF6B6B',
@@ -1325,8 +1356,8 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                 
                 with kpi_col2:
                     revenue = profit_data['revenue']
-                    profit = profit_data['gross_profit']
-                    st.metric("Monthly Profit", f"₹{profit:,.0f}")
+                    profit = profit_data['profit_after_fixed_costs']
+                    st.metric("Monthly Profit after Fixed Costs", f"₹{profit:,.0f}")
                     st.caption(f"Revenue: ₹{revenue:,.0f}")
                 
                 with kpi_col3:
@@ -1463,7 +1494,7 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
             with col2:
                 if has_financial_data:
                     current_revenue = profit_data['revenue'] * 12
-                    current_profit = profit_data['gross_profit'] * 12
+                    current_profit = profit_data['profit_after_fixed_costs'] * 12
                     
                     # Calculate ROI
                     new_revenue = current_revenue * (1 + expected_growth/100)
