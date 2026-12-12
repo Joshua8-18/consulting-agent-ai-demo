@@ -88,6 +88,7 @@ class AppSmokeTests(unittest.TestCase):
             "volume": 0,
             "variable_cost_per_unit": 0,
             "gross_profit": 0,
+            "profit_after_fixed_costs": 0,
             "gross_margin_pct": 0,
             "breakeven_volume": 0,
         }

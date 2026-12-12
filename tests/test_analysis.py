@@ -10,7 +10,8 @@ class AnalysisCalculationTests(unittest.TestCase):
 
         self.assertEqual(result["revenue"], 2000)
         self.assertEqual(result["variable_cost_total"], 800)
-        self.assertEqual(result["gross_profit"], 700)
+        self.assertEqual(result["gross_profit"], 1200)
+        self.assertEqual(result["profit_after_fixed_costs"], 700)
         self.assertEqual(result["fixed_cost"], 500)
         self.assertEqual(result["breakeven_volume"], 500 / 60)
 
@@ -18,6 +19,7 @@ class AnalysisCalculationTests(unittest.TestCase):
         result = quick_profitability_calc(40, 10, 40, 500)
 
         self.assertTrue(math.isinf(result["breakeven_volume"]))
+        self.assertEqual(result["profit_after_fixed_costs"], -500)
 
     def test_zero_market_inputs_produce_zero_sized_tam(self):
         result = quick_tam_calc(0, 0, 0, 0)
