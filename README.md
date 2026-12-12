@@ -1,0 +1,45 @@
+# Consulting AI Agent
+
+A Streamlit prototype for structuring business cases, exploring basic unit economics, reviewing competitor CSVs, and drafting recommendations. Rule-based analysis works without external API keys; OpenAI and Gemini are optional providers.
+
+## What it does
+
+- Structures a business problem into selected workstreams.
+- Calculates monthly revenue, gross profit, gross margin, break-even volume, and an estimated TAM.
+- Summarizes competitor data, including market concentration when market-share data is supplied.
+- Provides scenario comparisons, illustrative industry ranges, and rule-based recommendations.
+- Exports recommendations as PowerPoint, Markdown, and JSON.
+
+All calculations depend on user-provided assumptions. Industry ranges and sample scenarios are illustrative; validate them before relying on or presenting results.
+
+## Run locally
+
+Python 3.10 or newer is required.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+Run the test suite with:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+## Optional AI providers
+
+Choose a provider in the sidebar. Configure credentials as environment variables or Streamlit secrets:
+
+- OpenAI: `OPENAI_API_KEY`
+- Gemini: `GOOGLE_API_KEY` or `GEMINI_API_KEY`
+
+For Streamlit Community Cloud, add the key to the app's Secrets settings. Do not commit credentials to this repository. When an AI provider is used, analysis text is sent to that provider under its terms.
+
+## Hosting notes
+
+For Streamlit Community Cloud, deploy this repository with `app.py` as the entry point; `requirements.txt` contains the Python dependencies. The configured CSV upload limit is 10 MB.
+
+This app does not provide user authentication, database persistence, or a shared team workspace. Session data is temporary. Do not use it as-is for sensitive client information or an unrestricted public deployment; add appropriate access controls, privacy review, and persistent storage for those use cases.
