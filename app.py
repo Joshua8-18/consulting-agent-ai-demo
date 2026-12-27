@@ -94,15 +94,12 @@ def _build_recs_prompt(analysis: dict) -> str:
 
 def _gen_recommendations_openai(analysis: dict, api_key: str) -> str:
     prompt = _build_recs_prompt(analysis)
-    # Try new SDK first (openai>=1.0)
     try:
         from openai import OpenAI
         client = OpenAI(api_key=api_key)
         try_models = [
             "gpt-4o-mini",
             "gpt-4o",
-            "gpt-4-turbo",
-            "gpt-3.5-turbo",
         ]
         last_err = None
         for m in try_models:
@@ -113,37 +110,84 @@ def _gen_recommendations_openai(analysis: dict, api_key: str) -> str:
                     max_tokens=2000,
                     temperature=0.7,
                 )
-                return resp.choices[0].message.content
+                if resp.choices and resp.choices[0].message.content:
+                    return resp.choices[0].message.content
+                raise RuntimeError(f"{m} returned an empty response")
             except Exception as me:
                 last_err = me
                 continue
         raise last_err if last_err else RuntimeError("OpenAI call failed")
-    except Exception:
-        # Fallback to legacy API if available
-        try:
-            import openai
-            openai.api_key = api_key
-            resp = openai.ChatCompletion.create(
-                model="gpt-3.5-turbo",
-                messages=[{"role": "user", "content": prompt}],
-                max_tokens=2000,
-                temperature=0.7,
+    except Exception as exc:
+        st.warning(
+            "OpenAI generation failed; using rule-based recommendations. "
+            f"{type(exc).__name__}: {exc}"
+        )
+        return generate_recommendations(analysis)
+
+
+def _gen_recommendations_nvidia(
+    analysis: dict, api_key: str, model: str
+) -> str:
+    try:
+        from openai import OpenAI
+
+        client = OpenAI(
+            api_key=api_key,
+            base_url="https://integrate.api.nvidia.com/v1",
+            timeout=60.0,
+        )
+        response = client.chat.completions.create(
+            model=model,
+            messages=[{"role": "user", "content": _build_recs_prompt(analysis)}],
+            max_tokens=2000,
+            temperature=0.7,
+        )
+        if response.choices and response.choices[0].message.content:
+            return response.choices[0].message.content
+        raise RuntimeError(f"{model} returned an empty response")
+    except Exception as exc:
+        status_code = getattr(exc, "status_code", None)
+        if status_code == 410:
+            detail = (
+                f"Model '{model}' has been retired by NVIDIA. Choose an active "
+                "model from the NVIDIA API catalog."
             )
-            return resp.choices[0].message.content
-        except Exception as e2:
-            st.warning(f"OpenAI generation failed; using rule-based recommendations. ({e2})")
-            return generate_recommendations(analysis)
+        elif status_code == 404:
+            detail = (
+                f"Model '{model}' was not found. Check its ID in the NVIDIA API "
+                "catalog."
+            )
+        elif type(exc).__name__ == "APITimeoutError":
+            detail = "NVIDIA did not respond within 60 seconds. Try again or choose a faster model."
+        else:
+            detail = f"{type(exc).__name__}: {exc}"
+        st.warning(f"NVIDIA generation failed; using rule-based recommendations. {detail}")
+        return generate_recommendations(analysis)
 
 
 def _gen_recommendations_gemini(analysis: dict, api_key: str) -> str:
     try:
         import google.generativeai as genai
+
         genai.configure(api_key=api_key)
-        model = genai.GenerativeModel("gemini-pro")
-        resp = model.generate_content(_build_recs_prompt(analysis))
-        return resp.text
+        model = genai.GenerativeModel("gemini-3.5-flash-lite")
+        response = model.generate_content(
+            _build_recs_prompt(analysis),
+            generation_config={"max_output_tokens": 1500, "temperature": 0.7},
+            request_options={"timeout": 60},
+        )
+        if getattr(response, "text", None):
+            return response.text
+        raise RuntimeError("Gemini returned an empty response")
     except Exception as e:
-        st.warning(f"Gemini generation failed; using rule-based recommendations. ({e})")
+        if type(e).__name__ == "DeadlineExceeded":
+            detail = "Google timed out while generating. Try again later or use a faster model."
+        else:
+            detail = f"{type(e).__name__}: {e}"
+        st.warning(
+            "Gemini generation failed; using rule-based recommendations. "
+            f"{detail}"
+        )
         return generate_recommendations(analysis)
 
 
@@ -376,7 +420,9 @@ def main():
         st.divider()
         
         # API Configuration
-        provider_sel = st.selectbox("LLM Provider", ["rule-based", "openai", "gemini"])
+        provider_sel = st.selectbox(
+            "LLM Provider", ["rule-based", "openai", "gemini", "nvidia"]
+        )
         if provider_sel == "openai":
             openai_key = st.text_input(
                 "OpenAI API Key",
@@ -393,6 +439,20 @@ def main():
             )
             if gemini_key:
                 st.session_state["gemini_api_key"] = gemini_key
+        elif provider_sel == "nvidia":
+            nvidia_key = st.text_input(
+                "NVIDIA API Key",
+                type="password",
+                value=_configured_api_key("NVIDIA_API_KEY"),
+            )
+            if nvidia_key:
+                st.session_state["nvidia_api_key"] = nvidia_key
+            st.text_input(
+                "NVIDIA Model",
+                value="nvidia/nemotron-3.5-bolt-e4b",
+                key="nvidia_model_id_current",
+                help="Use a model ID available in your NVIDIA API catalog.",
+            )
         
         st.session_state["llm_provider"] = provider_sel
         
@@ -732,6 +792,8 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                     st.success("🤖 Using OpenAI GPT")
                 elif provider == "gemini" and st.session_state.get("gemini_api_key"):
                     st.success("🤖 Using Google Gemini")
+                elif provider == "nvidia" and st.session_state.get("nvidia_api_key"):
+                    st.success("🤖 Using NVIDIA API")
                 else:
                     st.info("🔧 Using Rule-based Logic")
                     st.caption("💡 Add API key in sidebar for AI-powered insights")
@@ -756,6 +818,12 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                             recs = _gen_recommendations_openai(analysis, st.session_state["openai_api_key"])
                         elif provider == "gemini" and st.session_state.get("gemini_api_key"):
                             recs = _gen_recommendations_gemini(analysis, st.session_state["gemini_api_key"])
+                        elif provider == "nvidia" and st.session_state.get("nvidia_api_key"):
+                            recs = _gen_recommendations_nvidia(
+                                analysis,
+                                st.session_state["nvidia_api_key"],
+                                st.session_state["nvidia_model_id_current"],
+                            )
                         else:
                             recs = generate_recommendations(analysis)
                         

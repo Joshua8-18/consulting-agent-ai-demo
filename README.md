@@ -35,8 +35,11 @@ Choose a provider in the sidebar. Configure credentials as environment variables
 
 - OpenAI: `OPENAI_API_KEY`
 - Gemini: `GOOGLE_API_KEY` or `GEMINI_API_KEY`
+- NVIDIA API: `NVIDIA_API_KEY` (select **nvidia** in the provider menu; the model ID is configurable in the sidebar)
 
 For Streamlit Community Cloud, add the key to the app's Secrets settings. Do not commit credentials to this repository. When an AI provider is used, analysis text is sent to that provider under its terms.
+
+The Gemini provider uses `gemini-3.5-flash-lite`, with a 1,500-token output limit and 60-second request timeout. The NVIDIA provider uses NVIDIA's OpenAI-compatible API endpoint and defaults to `nvidia/nemotron-3.5-bolt-e4b`. Provider model access and any free usage limits depend on the account and current API catalog.
 
 ## Hosting notes
 
