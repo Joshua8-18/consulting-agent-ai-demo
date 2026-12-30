@@ -194,7 +194,7 @@ def _gen_recommendations_gemini(analysis: dict, api_key: str) -> str:
 def main():
     st.set_page_config(
         page_title="Consulting AI Agent",
-        page_icon="assets/consulting-agent-logo.png",
+        page_icon="assets/consulting-agent-favicon.png",
         layout="wide",
         initial_sidebar_state="expanded"
     )
@@ -202,17 +202,19 @@ def main():
         _migrate_profit_analysis_result(st.session_state["profit_analysis"])
     
     # App introduction
-    header_left, header_logo, header_right = st.columns([1, 2, 1])
+    header_logo, header_title = st.columns([0.7, 8], gap="small")
     with header_logo:
-        st.image("assets/consulting-agent-logo.png", width=190)
+        st.image("assets/consulting-agent-icon-round.png", width=72)
+    with header_title:
+        st.markdown(
+            '<h1 style="margin: 0.15rem 0 0 0; color: #64b5f6; font-size: 2.5rem; '
+            'text-shadow: 1px 1px 3px rgba(0,0,0,0.35);">AI Consulting Agent</h1>',
+            unsafe_allow_html=True,
+        )
     st.markdown("""
     <div style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-                padding: 1.8rem 2.5rem 2.2rem; border-radius: 15px; margin-bottom: 2rem;
+                padding: 1.2rem 2rem; border-radius: 15px; margin: 0.8rem 0 2rem;
                 box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); border: 1px solid #2d3748;">
-        <h1 style="color: #64b5f6; text-align: center; margin: 0; font-size: 3rem;
-                   text-shadow: 2px 2px 4px rgba(0,0,0,0.5); font-weight: 700;">
-            AI Consulting Agent
-        </h1>
         <p style="color: #90caf9; text-align: center; margin: 0.8rem 0 0 0; font-size: 1.4rem;">
             Structure business cases, test assumptions, and prepare recommendations
         </p>
