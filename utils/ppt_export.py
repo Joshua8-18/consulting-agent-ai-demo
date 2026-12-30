@@ -439,6 +439,89 @@ def _add_xy_or_bubble(slide, title: str, points: List[Dict[str, Any]], x_title: 
     return chart
 
 
+def _add_market_context_slide(
+    prs: Presentation, market_context: Dict[str, Any], page_no: int
+) -> int:
+    indicators = market_context.get("indicators") or []
+    if not indicators:
+        return page_no
+
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    country = market_context.get("country", "Selected country")
+    _add_slide_title(slide, f"{country} Market Context", "World Bank · Historical indicators")
+
+    for index, indicator in enumerate(indicators[:4]):
+        col = index % 2
+        row = index // 2
+        left = Inches(0.65 + col * 6.05)
+        top = Inches(1.55 + row * 1.65)
+        width = Inches(5.75)
+        height = Inches(1.35)
+        _add_card(slide, left, top, width, height, fill=CARD_WHITE)
+
+        label = slide.shapes.add_textbox(
+            left + Inches(0.28), top + Inches(0.16), Inches(5.15), Inches(0.25)
+        ).text_frame
+        label.clear()
+        _set_run(
+            label.paragraphs[0].add_run(),
+            str(indicator.get("name", "Indicator")),
+            bold=True,
+            size=11,
+            color=TEXT_MUTED,
+        )
+
+        value = float(indicator.get("value", 0) or 0)
+        unit = indicator.get("unit", "")
+        if unit in {"% annual", "% of population"}:
+            display_value = f"{value:,.1f}%"
+        elif unit == "current US$":
+            display_value = f"${value:,.0f}"
+        else:
+            display_value = f"{value:,.0f}"
+        value_box = slide.shapes.add_textbox(
+            left + Inches(0.28), top + Inches(0.43), Inches(5.15), Inches(0.45)
+        ).text_frame
+        value_box.clear()
+        _set_run(
+            value_box.paragraphs[0].add_run(),
+            display_value,
+            bold=True,
+            size=22,
+            color=TEXT_DARK,
+        )
+
+        source_box = slide.shapes.add_textbox(
+            left + Inches(0.28), top + Inches(0.94), Inches(5.15), Inches(0.22)
+        ).text_frame
+        source_box.clear()
+        source_run = source_box.paragraphs[0].add_run()
+        _set_run(
+            source_run,
+            f"Latest observation: {indicator.get('year', 'n/a')} · World Bank source",
+            size=9,
+            color=ACCENT_DARK,
+        )
+        source_url = indicator.get("source_url")
+        if source_url:
+            source_run.hyperlink.address = source_url
+
+    note = slide.shapes.add_textbox(
+        Inches(0.65), Inches(5.15), Inches(12.0), Inches(0.65)
+    ).text_frame
+    _add_bullets(
+        note,
+        [
+            "Historical country-level context only; observation years can vary by indicator. "
+            "Not a forecast or company-specific data."
+        ],
+        base_size=12,
+        max_chars_each=220,
+    )
+    _decorate_slide(slide, page_no)
+    return page_no + 1
+
+
 # -----------------------------
 # Export function
 # -----------------------------
@@ -688,8 +771,18 @@ def export_to_ppt(name: str, analysis: dict, recommendations_md: str, context: O
             # Silently continue if context malformed
             pass
 
+    page_no = _add_market_context_slide(
+        prs,
+        analysis.get("market_context") or {},
+        page_no,
+    )
+
     # 8) Recommendations — sectioned and overflow-safe
-    sections = _parse_recommendations_sections(recommendations_md)
+    sections = [
+        (title, bullets)
+        for title, bullets in _parse_recommendations_sections(recommendations_md)
+        if not title.startswith("Market Context Snapshot")
+    ]
     if not sections:
         sections = [("Recommendations", ["- No recommendations generated."])]
 

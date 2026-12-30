@@ -75,6 +75,36 @@ class WorldBankIndicatorTests(unittest.TestCase):
             {"Year": 2023, "Value": 2.5},
         ])
 
+    def test_latest_market_context_is_added_to_recommendation_prompt_and_output(self):
+        context = app._summarize_world_bank_context(
+            {
+                "country": "India",
+                "country_code": "IND",
+                "indicators": {
+                    "GDP growth": {
+                        "code": "NY.GDP.MKTP.KD.ZG",
+                        "unit": "% annual",
+                        "data": [
+                            {"Year": 2022, "Value": 7.0},
+                            {"Year": 2023, "Value": 7.6},
+                        ],
+                    }
+                },
+            }
+        )
+        analysis = {"market_context": context}
+
+        prompt = app._build_recs_prompt(analysis)
+        recommendations = app._append_market_context_snapshot(
+            "### Executive Summary\n- Focus on profitable growth.",
+            context,
+        )
+
+        self.assertIn("GDP growth: 7.6% (2023, World Bank)", prompt)
+        self.assertIn("Market Context Snapshot — India", recommendations)
+        self.assertIn("[World Bank source]", recommendations)
+        self.assertIn("NY.GDP.MKTP.KD.ZG", recommendations)
+
 
 if __name__ == "__main__":
     unittest.main()

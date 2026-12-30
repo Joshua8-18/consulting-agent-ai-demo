@@ -100,6 +100,63 @@ def _fetch_world_bank_market_context(
     return results, failures
 
 
+def _summarize_world_bank_context(context: dict) -> dict:
+    """Keep the latest available observation and its source for downstream outputs."""
+    indicators = []
+    for label, indicator in (context.get("indicators") or {}).items():
+        observations = indicator.get("data") or []
+        if not observations:
+                continue
+        latest = max(observations, key=lambda row: row["Year"])
+        indicators.append(
+                {
+                    "name": label,
+                    "year": int(latest["Year"]),
+                    "value": float(latest["Value"]),
+                    "unit": indicator["unit"],
+                    "source_url": (
+                        "https://api.worldbank.org/v2/country/"
+                        f"{context['country_code']}/indicator/{indicator['code']}?format=json"
+                    ),
+                }
+        )
+    return {
+        "country": context.get("country", ""),
+        "country_code": context.get("country_code", ""),
+        "source": "World Bank Open Data",
+        "indicators": indicators,
+    }
+
+
+def _market_context_value(indicator: dict) -> str:
+    value = indicator["value"]
+    unit = indicator["unit"]
+    if unit in {"% annual", "% of population"}:
+        return f"{value:,.1f}%"
+    if unit == "current US$":
+        return f"${value:,.0f}"
+    return f"{value:,.0f}"
+
+
+def _append_market_context_snapshot(recommendations: str, context: dict) -> str:
+    indicators = context.get("indicators", [])
+    if not indicators:
+        return recommendations
+
+    facts = [
+        f"- **{indicator['name']}:** {_market_context_value(indicator)} "
+        f"({indicator['year']}) — [World Bank source]({indicator['source_url']})"
+        for indicator in indicators
+    ]
+    snapshot = (
+        f"### Market Context Snapshot — {context['country']}\n"
+        "Latest available historical country-level observations; years vary by "
+        "indicator. These are context, not forecasts or company-specific data.\n\n"
+        + "\n".join(facts)
+    )
+    return f"{recommendations.rstrip()}\n\n{snapshot}" if recommendations else snapshot
+
+
 def _configured_api_key(name: str) -> str:
     """Read an API key from the process environment or Streamlit secrets."""
     value = os.getenv(name)
@@ -147,6 +204,20 @@ def _build_recs_prompt(analysis: dict) -> str:
         be = p.get('breakeven_volume', 0)
         tam_m = t.get('tam_monthly_inr', 0)
         tam_y = t.get('tam_yearly_inr', 0)
+        market_context = analysis.get("market_context") or {}
+        market_lines = [
+            f"- {item['name']}: {_market_context_value(item)} "
+            f"({item['year']}, World Bank)"
+            for item in market_context.get("indicators", [])
+        ]
+        market_section = (
+            f"COUNTRY MARKET CONTEXT — {market_context.get('country', '')}\n"
+            + "\n".join(market_lines)
+            + "\nUse these historical facts only when relevant; cite the observation "
+            "year and do not treat them as forecasts or company-specific evidence."
+            if market_lines
+            else "COUNTRY MARKET CONTEXT\n- Not provided."
+        )
 
         return f"""
         You are a senior management consultant. Provide {detail.lower()} recommendations.
@@ -163,6 +234,8 @@ def _build_recs_prompt(analysis: dict) -> str:
         - TAM (Monthly): ₹{tam_m:,.0f}
         - TAM (Yearly): ₹{tam_y:,.0f}
 
+        {market_section}
+
         Sections:
         1) Executive Summary
         2) Strategic Options (4-5)
@@ -171,7 +244,9 @@ def _build_recs_prompt(analysis: dict) -> str:
         5) KPIs & Targets
         6) Financial Implications
         7) Assumptions
-        Format as markdown bullets with quantitative targets.
+        Integrate relevant market context into the analysis without duplicating
+        it as a separate data list. Format as markdown bullets with quantitative
+        targets, and cite years for external indicator data.
         """
     except Exception:
         return "Provide strategic business recommendations based on the analysis."
@@ -1051,6 +1126,17 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                     if "competitor_data" in st.session_state:
                         analysis["competitors"] = st.session_state["competitor_data"].to_dict('records')
                     analysis["frameworks"] = frameworks
+                    saved_market_context = st.session_state.get("world_bank_context")
+                    selected_market_country = st.session_state.get("world_bank_country")
+                    if (
+                        saved_market_context
+                        and saved_market_context.get("country") == selected_market_country
+                    ):
+                        market_summary = _summarize_world_bank_context(
+                            saved_market_context
+                        )
+                        if market_summary["indicators"]:
+                            analysis["market_context"] = market_summary
                     
                     # Generate recommendations
                     with st.spinner("🧠 Analyzing data and generating strategic insights..."):
@@ -1067,10 +1153,21 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                             )
                         else:
                             recs = generate_recommendations(analysis)
+                        if analysis.get("market_context"):
+                            recs = _append_market_context_snapshot(
+                                recs,
+                                analysis["market_context"],
+                            )
                         
                         st.session_state["recommendations"] = recs
                         st.session_state["analysis"] = analysis
                         st.success("✅ Recommendations generated!")
+                        if analysis.get("market_context"):
+                            st.caption(
+                                "Latest World Bank context for "
+                                f"{analysis['market_context']['country']} was included "
+                                "with observation years and source links."
+                            )
                 
                 # Export section
                 if "recommendations" in st.session_state:

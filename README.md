@@ -7,7 +7,7 @@ A Streamlit prototype for structuring business cases, exploring basic unit econo
 - Structures a business problem into selected workstreams.
 - Calculates monthly revenue, gross profit, profit after fixed costs, gross margin, break-even volume, and an estimated TAM.
 - Summarizes competitor data, including market concentration when market-share data is supplied.
-- Loads country-level GDP growth, GDP per capita, population, and internet-use history in **More tools → Market Context** using the public World Bank API (no API key required; cached for 24 hours).
+- Loads country-level GDP growth, GDP per capita, population, and internet-use history in **More tools → Market Context** using the public World Bank API (no API key required; cached for 24 hours). Latest observations and source links are included in recommendations and PowerPoint/Markdown exports when the selected country matches the loaded context.
 - Provides scenario comparisons, illustrative industry ranges, and rule-based recommendations.
 - Exports recommendations as PowerPoint, Markdown, and JSON.
 

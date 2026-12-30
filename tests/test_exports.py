@@ -35,6 +35,20 @@ class PowerPointExportTests(unittest.TestCase):
                 "tam_yearly_inr": 6000000,
             },
             "issue_tree": {"Buckets": {"Customers": {"Segments": ["SMB", "Enterprise"]}}},
+            "market_context": {
+                "country": "India",
+                "country_code": "IND",
+                "source": "World Bank Open Data",
+                "indicators": [
+                    {
+                        "name": "GDP growth",
+                        "year": 2023,
+                        "value": 7.6,
+                        "unit": "% annual",
+                        "source_url": "https://api.worldbank.org/v2/country/IND/indicator/NY.GDP.MKTP.KD.ZG?format=json",
+                    },
+                ],
+            },
         }
         old_cwd = os.getcwd()
         with tempfile.TemporaryDirectory() as tmp:
@@ -49,6 +63,15 @@ class PowerPointExportTests(unittest.TestCase):
                 self.assertGreaterEqual(len(prs.slides), 8)
                 self.assertAlmostEqual(prs.slide_width / 914400, 13.333, places=2)
                 self.assertAlmostEqual(prs.slide_height / 914400, 7.5, places=2)
+                slide_text = "\n".join(
+                    shape.text
+                    for slide in prs.slides
+                    for shape in slide.shapes
+                    if shape.has_text_frame
+                )
+                self.assertIn("India Market Context", slide_text)
+                self.assertIn("GDP growth", slide_text)
+                self.assertIn("7.6%", slide_text)
             finally:
                 os.chdir(old_cwd)
 
