@@ -202,12 +202,12 @@ def main():
         _migrate_profit_analysis_result(st.session_state["profit_analysis"])
     
     # App introduction
-    header_logo, header_title = st.columns([0.7, 8], gap="small")
+    header_logo, header_title = st.columns([0.7, 8], gap="small", vertical_alignment="center")
     with header_logo:
-        st.image("assets/consulting-agent-icon-round.png", width=72)
+        st.image("assets/consulting-agent-icon-round.png", width=64)
     with header_title:
         st.markdown(
-            '<h1 style="margin: 0.15rem 0 0 0; color: #64b5f6; font-size: 2.5rem; '
+            '<h1 style="margin: 0; line-height: 64px; color: #64b5f6; font-size: 2.5rem; '
             'text-shadow: 1px 1px 3px rgba(0,0,0,0.35);">AI Consulting Agent</h1>',
             unsafe_allow_html=True,
         )
