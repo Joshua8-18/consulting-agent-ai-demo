@@ -201,15 +201,19 @@ def main():
     st.markdown("""
     <style>
     :root {
-        --brand: #2563EB;
-        --brand-soft: #EFF6FF;
-        --ink: #0F172A;
-        --muted: #64748B;
-        --line: #E2E8F0;
-        --surface: #FFFFFF;
+        --brand: #38BDF8;
+        --brand-strong: #0EA5E9;
+        --brand-soft: #11243A;
+        --ink: #F8FAFC;
+        --muted: #94A3B8;
+        --line: #203149;
+        --surface: #101C2C;
+        --surface-2: #0D1828;
     }
     .stApp {
-        background: #F8FAFC;
+        background:
+            radial-gradient(circle at 85% 0%, rgba(14, 165, 233, 0.10), transparent 22rem),
+            linear-gradient(145deg, #08111F 0%, #0B1524 100%);
     }
     .block-container {
         max-width: 1180px;
@@ -217,24 +221,25 @@ def main():
         padding-bottom: 3rem;
     }
     [data-testid="stSidebar"] {
-        background: #FFFFFF;
+        background: #0C1726;
         border-right: 1px solid var(--line);
     }
     [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
-        color: #475569;
+        color: #A9B7C8;
     }
     [data-testid="stSidebar"] hr {
         margin: 1.1rem 0;
+        border-color: var(--line);
     }
     [data-testid="stTabs"] [role="tablist"] {
         gap: 0.35rem;
         border-bottom: 1px solid var(--line);
     }
     [data-testid="stTabs"] [role="tab"] {
-        background: transparent;
-        border: 0;
+        background: rgba(16, 28, 44, 0.70);
+        border: 1px solid transparent;
         border-radius: 10px 10px 0 0;
-        color: #64748B;
+        color: var(--muted);
         padding: 0.65rem 0.9rem;
         font-weight: 650;
     }
@@ -244,7 +249,7 @@ def main():
         border-bottom: 3px solid var(--brand);
     }
     [data-testid="stHeader"] {
-        background: rgba(248, 250, 252, 0.92);
+        background: rgba(8, 17, 31, 0.92);
     }
     h1, h2, h3 {
         color: var(--ink);
@@ -255,7 +260,7 @@ def main():
         border: 1px solid var(--line);
         border-radius: 14px;
         padding: 1rem;
-        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
     }
     div[data-testid="stMetric"] label {
         color: var(--muted);
@@ -269,11 +274,14 @@ def main():
         min-height: 42px;
         border: 1px solid var(--line);
         font-weight: 650;
+        color: var(--ink);
+        background: var(--surface);
     }
     .stButton > button[kind="primary"] {
         border: 0;
-        background: var(--brand);
-        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.18);
+        background: linear-gradient(135deg, #38BDF8, #2563EB);
+        color: #FFFFFF;
+        box-shadow: 0 8px 22px rgba(14, 165, 233, 0.22);
     }
     [data-testid="stExpander"] {
         border: 1px solid var(--line) !important;
@@ -284,38 +292,42 @@ def main():
     [data-baseweb="input"] input,
     [data-baseweb="select"] > div {
         border-radius: 9px !important;
+        background: var(--surface-2) !important;
+        color: var(--ink) !important;
     }
     [data-testid="stAlert"] {
         border-radius: 12px;
         border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
     }
     .workflow-card {
-        background: #FFFFFF;
+        background: linear-gradient(145deg, #101C2C, #0D1828);
         border: 1px solid var(--line);
         border-radius: 14px;
         padding: 1rem;
         min-height: 112px;
-        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
     }
     .workflow-card.done {
-        border-color: #BFDBFE;
-        background: #F8FBFF;
+        border-color: rgba(56, 189, 248, 0.50);
+        background: linear-gradient(145deg, #11243A, #0D1A2A);
     }
     .workflow-step {
-        color: #2563EB;
+        color: #38BDF8;
         font-size: 0.75rem;
         font-weight: 800;
         text-transform: uppercase;
         letter-spacing: 0.08em;
     }
     .workflow-title {
-        color: #0F172A;
+        color: #F8FAFC;
         font-size: 1rem;
         font-weight: 750;
         margin-top: 0.35rem;
     }
     .workflow-detail {
-        color: #64748B;
+        color: #94A3B8;
         font-size: 0.84rem;
         margin-top: 0.25rem;
     }
@@ -330,18 +342,18 @@ def main():
         st.image("assets/consulting-agent-icon-round.png", width=64)
     with header_title:
         st.markdown(
-            '<h1 style="margin: 0; line-height: 64px; color: #64b5f6; font-size: 2.5rem; '
-            'text-shadow: 1px 1px 3px rgba(0,0,0,0.35);">AI Consulting Agent</h1>',
+            '<h1 style="margin: 0; line-height: 64px; color: #F8FAFC; font-size: 2.5rem; '
+            'text-shadow: 0 2px 18px rgba(56,189,248,0.20);">AI Consulting Agent</h1>',
             unsafe_allow_html=True,
         )
     st.markdown("""
-    <div style="background: linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 55%, #EEF2FF 100%);
-                padding: 1.1rem 1.5rem; border: 1px solid #DBEAFE; border-radius: 14px;
-                margin: 0.8rem 0 1.2rem; box-shadow: 0 8px 24px rgba(37,99,235,0.07);">
-        <p style="color: #1E40AF; text-align: center; margin: 0 0 0.35rem 0; font-size: 1.15rem; font-weight: 650;">
+    <div style="background: linear-gradient(135deg, rgba(17,36,58,0.92) 0%, rgba(13,24,40,0.92) 55%, rgba(12,28,48,0.92) 100%);
+                padding: 1.1rem 1.5rem; border: 1px solid #203149; border-radius: 14px;
+                margin: 0.8rem 0 1.2rem; box-shadow: 0 12px 32px rgba(0,0,0,0.22);">
+        <p style="color: #E6F3FF; text-align: center; margin: 0 0 0.35rem 0; font-size: 1.15rem; font-weight: 650;">
             Structure business cases, test assumptions, and prepare recommendations
         </p>
-        <p style="color: #64748B; text-align: center; margin: 0; font-size: 0.92rem;">
+        <p style="color: #94A3B8; text-align: center; margin: 0; font-size: 0.92rem;">
             Structure · Analyze · Recommend · Export
         </p>
     </div>
