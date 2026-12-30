@@ -1,5 +1,6 @@
 import os
 import json
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import numpy as np
 import pandas as pd
 import requests
@@ -33,15 +34,22 @@ def _fetch_world_bank_indicator(
         "https://api.worldbank.org/v2/country/"
         f"{country_code}/indicator/{indicator_code}"
     )
-    response = requests.get(
-        url,
-        params={
-            "format": "json",
-            "date": f"{start_year}:{pd.Timestamp.now().year}",
-            "per_page": 100,
-        },
-        timeout=(5, 20),
-    )
+    request_params = {
+        "format": "json",
+        "date": f"{start_year}:{pd.Timestamp.now().year}",
+        "per_page": 100,
+    }
+    for attempt in range(2):
+        try:
+            response = requests.get(
+                url,
+                params=request_params,
+                timeout=(5, 30),
+            )
+            break
+        except requests.Timeout:
+            if attempt == 1:
+                raise
     response.raise_for_status()
     payload = response.json()
     if not isinstance(payload, list) or len(payload) < 2:
@@ -54,6 +62,42 @@ def _fetch_world_bank_indicator(
         if row.get("date") and row.get("value") is not None
     ]
     return pd.DataFrame(records, columns=["Year", "Value"]).sort_values("Year")
+
+
+def _fetch_world_bank_market_context(
+    country_code: str, start_year: int
+) -> tuple[dict, dict]:
+    """Fetch indicators concurrently and retain successful results if some fail."""
+    results = {}
+    failures = {}
+    with ThreadPoolExecutor(max_workers=len(WORLD_BANK_INDICATORS)) as pool:
+        future_labels = {
+            pool.submit(
+                _fetch_world_bank_indicator,
+                country_code,
+                indicator_code,
+                start_year,
+            ): (label, indicator_code, unit)
+            for label, (indicator_code, unit) in WORLD_BANK_INDICATORS.items()
+        }
+        for future in as_completed(future_labels):
+            label, indicator_code, unit = future_labels[future]
+            try:
+                series = future.result()
+                results[label] = {
+                    "code": indicator_code,
+                    "unit": unit,
+                    "data": series.to_dict("records"),
+                }
+            except (requests.RequestException, ValueError, RuntimeError) as exc:
+                failures[label] = f"{type(exc).__name__}: {exc}"
+                results[label] = {
+                    "code": indicator_code,
+                    "unit": unit,
+                    "data": [],
+                    "error": failures[label],
+                }
+    return results, failures
 
 
 def _configured_api_key(name: str) -> str:
@@ -2458,35 +2502,33 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
             key="load_world_bank_context",
         ):
             start_year = pd.Timestamp.now().year - history_years
-            results = {}
-            try:
-                with st.spinner("Loading public indicators from the World Bank…"):
-                    for label, (indicator_code, unit) in WORLD_BANK_INDICATORS.items():
-                        series = _fetch_world_bank_indicator(
-                            countries[selected_country],
-                            indicator_code,
-                            start_year,
-                        )
-                        results[label] = {
-                            "code": indicator_code,
-                            "unit": unit,
-                            "data": series.to_dict("records"),
-                        }
-                st.session_state["world_bank_context"] = {
-                    "country": selected_country,
-                    "country_code": countries[selected_country],
-                    "indicators": results,
-                }
-            except (requests.RequestException, ValueError, RuntimeError) as exc:
-                st.error(
-                    "Could not load country indicators from the World Bank API. "
-                    f"Please retry in a moment. ({type(exc).__name__}: {exc})"
+            country_code = countries[selected_country]
+            with st.spinner("Loading public indicators from the World Bank…"):
+                results, failures = _fetch_world_bank_market_context(
+                    country_code,
+                    start_year,
                 )
+            st.session_state["world_bank_context"] = {
+                "country": selected_country,
+                "country_code": country_code,
+                "indicators": results,
+                "failures": failures,
+            }
 
         context = st.session_state.get("world_bank_context")
         if context and context["country"] == selected_country:
             st.divider()
             st.subheader(f"{selected_country} · Latest available observations")
+            if context.get("failures"):
+                failed_labels = ", ".join(context["failures"])
+                st.warning(
+                    f"Some indicators could not be loaded: {failed_labels}. "
+                    "Successful results are shown below; press **Load country "
+                    "indicators** again to retry the missing requests."
+                )
+                with st.expander("Failed request details"):
+                    for label, error in context["failures"].items():
+                        st.write(f"**{label}:** {error}")
             latest_values = {}
             metric_cols = st.columns(len(WORLD_BANK_INDICATORS))
             for col, label in zip(metric_cols, WORLD_BANK_INDICATORS):
@@ -2508,6 +2550,8 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                         "Unit": unit,
                     }
                     col.metric(label, display_value, f"Year {latest['Year']}")
+                elif indicator.get("error"):
+                    col.metric(label, "Unavailable", "Request failed")
                 else:
                     col.metric(label, "No data", "Not reported")
 
@@ -2558,7 +2602,7 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                         file_name=f"{context['country_code'].lower()}_market_context.csv",
                         mime="text/csv",
                     )
-            else:
+            elif not context.get("failures"):
                 st.warning(
                     "The World Bank returned no observations for this country "
                     "and time range. Try a longer history window."
