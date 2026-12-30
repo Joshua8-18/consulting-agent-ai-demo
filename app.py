@@ -2,6 +2,7 @@ import os
 import json
 import numpy as np
 import pandas as pd
+import requests
 import streamlit as st
 import plotly.express as px
 
@@ -13,6 +14,46 @@ from utils.analysis import (
 )
 from utils.data_validation import normalize_competitor_data
 from utils.ppt_export import export_to_ppt, sanitize_export_name
+
+
+WORLD_BANK_INDICATORS = {
+    "GDP growth": ("NY.GDP.MKTP.KD.ZG", "% annual"),
+    "GDP per capita": ("NY.GDP.PCAP.CD", "current US$"),
+    "Population": ("SP.POP.TOTL", "people"),
+    "Internet use": ("IT.NET.USER.ZS", "% of population"),
+}
+
+
+@st.cache_data(ttl=86400)
+def _fetch_world_bank_indicator(
+    country_code: str, indicator_code: str, start_year: int
+) -> pd.DataFrame:
+    """Fetch one public World Bank indicator series, cached for one day."""
+    url = (
+        "https://api.worldbank.org/v2/country/"
+        f"{country_code}/indicator/{indicator_code}"
+    )
+    response = requests.get(
+        url,
+        params={
+            "format": "json",
+            "date": f"{start_year}:{pd.Timestamp.now().year}",
+            "per_page": 100,
+        },
+        timeout=(5, 20),
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if not isinstance(payload, list) or len(payload) < 2:
+        raise ValueError("The World Bank API returned an unexpected response.")
+
+    observations = payload[1] or []
+    records = [
+        {"Year": int(row["date"]), "Value": float(row["value"])}
+        for row in observations
+        if row.get("date") and row.get("value") is not None
+    ]
+    return pd.DataFrame(records, columns=["Year", "Value"]).sort_values("Year")
 
 
 def _configured_api_key(name: str) -> str:
@@ -629,13 +670,14 @@ def main():
         "➕ More tools",
     ])
     with tab_more:
-        tab5, tab6, tab7, tab8, tab9, tab10 = st.tabs([
+        tab5, tab6, tab7, tab8, tab9, tab10, tab11 = st.tabs([
             "📈 Advanced Analytics",
             "🎯 Scenario Planning",
             "📊 Executive Dashboard",
             "📊 Industry Benchmarks",
             "🔍 SWOT Analysis",
             "❓ Help",
+            "🌍 Market Context",
         ])
     
     with tab1:
@@ -2374,6 +2416,155 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
         st.divider()
         st.caption("**Consulting AI Agent v2.0** • Enterprise Edition • Built with Streamlit & Python")
         st.caption("© 2024 Joshua D'Souza • Open Source Business Intelligence Platform")
+
+    with tab11:
+        st.header("Country Market Context")
+        st.caption(
+            "Explore public macroeconomic indicators from the World Bank. "
+            "Use these as context—not as forecasts or company-specific data."
+        )
+        countries = {
+            "India": "IND",
+            "United States": "USA",
+            "United Kingdom": "GBR",
+            "Germany": "DEU",
+            "Brazil": "BRA",
+            "Indonesia": "IDN",
+            "Japan": "JPN",
+            "Mexico": "MEX",
+            "Nigeria": "NGA",
+            "Singapore": "SGP",
+            "South Africa": "ZAF",
+        }
+        selector_col, history_col = st.columns([2, 1])
+        with selector_col:
+            selected_country = st.selectbox(
+                "Country",
+                list(countries),
+                key="world_bank_country",
+            )
+        with history_col:
+            history_years = st.selectbox(
+                "History",
+                [10, 15, 20],
+                index=1,
+                format_func=lambda years: f"Last {years} years",
+                key="world_bank_history",
+            )
+
+        if st.button(
+            "Load country indicators",
+            type="primary",
+            key="load_world_bank_context",
+        ):
+            start_year = pd.Timestamp.now().year - history_years
+            results = {}
+            try:
+                with st.spinner("Loading public indicators from the World Bank…"):
+                    for label, (indicator_code, unit) in WORLD_BANK_INDICATORS.items():
+                        series = _fetch_world_bank_indicator(
+                            countries[selected_country],
+                            indicator_code,
+                            start_year,
+                        )
+                        results[label] = {
+                            "code": indicator_code,
+                            "unit": unit,
+                            "data": series.to_dict("records"),
+                        }
+                st.session_state["world_bank_context"] = {
+                    "country": selected_country,
+                    "country_code": countries[selected_country],
+                    "indicators": results,
+                }
+            except (requests.RequestException, ValueError, RuntimeError) as exc:
+                st.error(
+                    "Could not load country indicators from the World Bank API. "
+                    f"Please retry in a moment. ({type(exc).__name__}: {exc})"
+                )
+
+        context = st.session_state.get("world_bank_context")
+        if context and context["country"] == selected_country:
+            st.divider()
+            st.subheader(f"{selected_country} · Latest available observations")
+            latest_values = {}
+            metric_cols = st.columns(len(WORLD_BANK_INDICATORS))
+            for col, label in zip(metric_cols, WORLD_BANK_INDICATORS):
+                indicator = context["indicators"].get(label, {})
+                observations = indicator.get("data", [])
+                if observations:
+                    latest = max(observations, key=lambda row: row["Year"])
+                    value = latest["Value"]
+                    unit = indicator["unit"]
+                    if unit == "% annual" or unit == "% of population":
+                        display_value = f"{value:,.1f}%"
+                    elif unit == "current US$":
+                        display_value = f"${value:,.0f}"
+                    else:
+                        display_value = f"{value:,.0f}"
+                    latest_values[label] = {
+                        "Year": latest["Year"],
+                        "Value": value,
+                        "Unit": unit,
+                    }
+                    col.metric(label, display_value, f"Year {latest['Year']}")
+                else:
+                    col.metric(label, "No data", "Not reported")
+
+            available_series = [
+                label for label, indicator in context["indicators"].items()
+                if indicator["data"]
+            ]
+            if available_series:
+                selected_indicator = st.selectbox(
+                    "Trend to view",
+                    available_series,
+                    key="world_bank_indicator",
+                )
+                indicator = context["indicators"][selected_indicator]
+                trend = pd.DataFrame(indicator["data"]).sort_values("Year")
+                fig = px.line(
+                    trend,
+                    x="Year",
+                    y="Value",
+                    markers=True,
+                    title=f"{selected_indicator} · {indicator['unit']}",
+                )
+                fig.update_layout(
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)",
+                    margin=dict(l=12, r=12, t=55, b=12),
+                    xaxis_title="Year",
+                    yaxis_title=indicator["unit"],
+                )
+                st.plotly_chart(fig, use_container_width=True)
+                st.markdown(
+                    f"[Open {selected_country} data in the World Bank API]"
+                    f"(https://api.worldbank.org/v2/country/{context['country_code']}"
+                    f"/indicator/{indicator['code']}?format=json)"
+                )
+                if latest_values:
+                    export_rows = [
+                        {
+                            "Country": selected_country,
+                            "Indicator": label,
+                            **values,
+                        }
+                        for label, values in latest_values.items()
+                    ]
+                    st.download_button(
+                        "Download indicator summary (CSV)",
+                        data=pd.DataFrame(export_rows).to_csv(index=False),
+                        file_name=f"{context['country_code'].lower()}_market_context.csv",
+                        mime="text/csv",
+                    )
+            else:
+                st.warning(
+                    "The World Bank returned no observations for this country "
+                    "and time range. Try a longer history window."
+                )
+        elif context:
+            st.info("Load indicators for the selected country to refresh this view.")
 
 
 if __name__ == "__main__":
