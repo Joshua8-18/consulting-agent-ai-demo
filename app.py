@@ -331,34 +331,59 @@ def main():
         font-size: 0.84rem;
         margin-top: 0.25rem;
     }
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        border: 1px solid #203149 !important;
+        border-radius: 18px !important;
+        background: linear-gradient(145deg, rgba(16, 28, 44, 0.92), rgba(10, 20, 34, 0.96));
+        box-shadow: 0 16px 42px rgba(0, 0, 0, 0.20);
+    }
+    [data-testid="stDataFrame"], [data-testid="stTable"] {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .workflow-card {
+        transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .workflow-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(56, 189, 248, 0.55);
+        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.24);
+    }
+    @media (max-width: 720px) {
+        .block-container {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+        .workflow-card {
+            min-height: 96px;
+            padding: 0.75rem;
+        }
+    }
     </style>
     """, unsafe_allow_html=True)
+    px.defaults.template = "plotly_dark"
     if "profit_analysis" in st.session_state:
         _migrate_profit_analysis_result(st.session_state["profit_analysis"])
     
     # App introduction
-    header_logo, header_title = st.columns([0.7, 8], gap="small", vertical_alignment="center")
-    with header_logo:
-        st.image("assets/consulting-agent-icon-round.png", width=64)
-    with header_title:
-        st.markdown(
-            '<h1 style="margin: 0; line-height: 64px; color: #F8FAFC; font-size: 2.5rem; '
-            'text-shadow: 0 2px 18px rgba(56,189,248,0.20);">AI Consulting Agent</h1>',
-            unsafe_allow_html=True,
-        )
-    st.markdown("""
-    <div style="background: linear-gradient(135deg, rgba(17,36,58,0.92) 0%, rgba(13,24,40,0.92) 55%, rgba(12,28,48,0.92) 100%);
-                padding: 1.1rem 1.5rem; border: 1px solid #203149; border-radius: 14px;
-                margin: 0.8rem 0 1.2rem; box-shadow: 0 12px 32px rgba(0,0,0,0.22);">
-        <p style="color: #E6F3FF; text-align: center; margin: 0 0 0.35rem 0; font-size: 1.15rem; font-weight: 650;">
-            Structure business cases, test assumptions, and prepare recommendations
-        </p>
-        <p style="color: #94A3B8; text-align: center; margin: 0; font-size: 0.92rem;">
-            Structure · Analyze · Recommend · Export
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
-    st.caption("Public demo · Illustrative figures · Nothing is saved")
+    with st.container(border=True):
+        header_logo, header_title = st.columns([1, 10], gap="small", vertical_alignment="center")
+        with header_logo:
+            st.image("assets/consulting-agent-icon-round.png", width=76)
+        with header_title:
+            st.markdown(
+                '<div style="padding: 0.3rem 0;">'
+                '<div style="color:#38BDF8;font-size:0.72rem;font-weight:800;letter-spacing:0.14em;'
+                'text-transform:uppercase;margin-bottom:0.22rem;">Business case workspace</div>'
+                '<h1 style="margin:0;color:#F8FAFC;font-size:2.15rem;line-height:1.15;'
+                'letter-spacing:-0.035em;">AI Consulting Agent</h1>'
+                '<div style="margin-top:0.38rem;color:#A9B7C8;font-size:0.98rem;">'
+                'Structure a case, pressure-test assumptions, and turn analysis into action.</div>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+    st.caption("Public demo  ·  Illustrative figures  ·  No data is saved")
 
     # Compact workflow status
     workflow_items = [
