@@ -194,7 +194,7 @@ def _gen_recommendations_gemini(analysis: dict, api_key: str) -> str:
 def main():
     st.set_page_config(
         page_title="Consulting AI Agent",
-        page_icon="🚀",
+        page_icon="assets/consulting-agent-logo.png",
         layout="wide",
         initial_sidebar_state="expanded"
     )
@@ -202,19 +202,22 @@ def main():
         _migrate_profit_analysis_result(st.session_state["profit_analysis"])
     
     # App introduction
+    header_left, header_logo, header_right = st.columns([1, 2, 1])
+    with header_logo:
+        st.image("assets/consulting-agent-logo.png", width=190)
     st.markdown("""
-    <div style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); 
-                padding: 2.5rem; border-radius: 15px; margin-bottom: 2rem; 
+    <div style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+                padding: 1.8rem 2.5rem 2.2rem; border-radius: 15px; margin-bottom: 2rem;
                 box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); border: 1px solid #2d3748;">
-        <h1 style="color: #64b5f6; text-align: center; margin: 0; font-size: 3rem; 
+        <h1 style="color: #64b5f6; text-align: center; margin: 0; font-size: 3rem;
                    text-shadow: 2px 2px 4px rgba(0,0,0,0.5); font-weight: 700;">
-            🤖 AI Consulting Agent
+            AI Consulting Agent
         </h1>
         <p style="color: #90caf9; text-align: center; margin: 0.8rem 0 0 0; font-size: 1.4rem;">
             Structure business cases, test assumptions, and prepare recommendations
         </p>
         <p style="color: #bbdefb; text-align: center; margin: 0.5rem 0 0 0; font-size: 1.1rem;">
-            🎯 Structure → 📊 Analyze → 🚀 Recommend → 📋 Export
+            🎯 Structure → 📊 Analyze → Recommend → 📋 Export
         </p>
     </div>
     """, unsafe_allow_html=True)
@@ -339,7 +342,7 @@ def main():
         )
         
         if selected_scenario != "None" and selected_scenario != current_scenario:
-            if st.button("🚀 Load Demo Scenario", type="primary", use_container_width=True):
+            if st.button("Load Demo Scenario", type="primary", use_container_width=True):
                 scenario_data = integrated_scenarios[selected_scenario]
                 for key in ("structured_problem", "profit_analysis", "tam_analysis"):
                     st.session_state.pop(key, None)
@@ -1778,25 +1781,25 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
         
         industry_insights = {
             "Food Delivery": [
-                "🚀 **Growth Driver:** Quick commerce (10-15 min delivery) is the new standard",
+                "📈 **Growth Driver:** Quick commerce (10-15 min delivery) is the new standard",
                 "💰 **Profitability Focus:** Unit economics optimization through route efficiency",
                 "🎯 **Market Trend:** Expansion to Tier-2/3 cities with localized offerings",
                 "⚠️ **Challenge:** Rising delivery costs and driver retention"
             ],
             "E-commerce": [
-                "🚀 **Growth Driver:** Social commerce and live streaming sales",
+                "📈 **Growth Driver:** Social commerce and live streaming sales",
                 "💰 **Profitability Focus:** Reducing return rates through AR/VR try-ons",
                 "🎯 **Market Trend:** Sustainable packaging and eco-friendly products",
                 "⚠️ **Challenge:** Customer acquisition costs rising across all channels"
             ],
             "SaaS": [
-                "🚀 **Growth Driver:** AI-powered features and automation capabilities",
+                "📈 **Growth Driver:** AI-powered features and automation capabilities",
                 "💰 **Profitability Focus:** Product-led growth and self-service onboarding",
                 "🎯 **Market Trend:** Vertical-specific solutions over horizontal platforms",
                 "⚠️ **Challenge:** Increased competition leading to pricing pressure"
             ],
             "Fintech": [
-                "🚀 **Growth Driver:** Embedded finance and API-first solutions",
+                "📈 **Growth Driver:** Embedded finance and API-first solutions",
                 "💰 **Profitability Focus:** Cross-selling and ecosystem monetization",
                 "🎯 **Market Trend:** Regulatory compliance as competitive advantage",
                 "⚠️ **Challenge:** Rising fraud rates and security concerns"
@@ -1861,14 +1864,14 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
     with tab9:
         
         # Quick Start Section
-        st.subheader("🚀 Quick Start (30 seconds)")
+        st.subheader("Quick Start (30 seconds)")
         
         with st.expander("⚡ Super Quick Demo", expanded=True):
             st.markdown("""
             **Get a complete business analysis in 4 clicks:**
             
             1. **Sidebar** → Select "Food Delivery Expansion" from the demo dropdown
-            2. **Sidebar** → Click "🚀 Load Demo Scenario"
+            2. **Sidebar** → Click "Load Demo Scenario"
             3. **Sidebar** → Click "⚡ Run All Analyses"
             4. **Recommendations** → Click "🤖 Generate Recommendations"
             
