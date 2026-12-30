@@ -848,7 +848,47 @@ Based on the food delivery expansion analysis, entering Tier-2 cities presents a
                         try:
                             analysis = st.session_state["analysis"]
                             recommendations = st.session_state["recommendations"]
-                            output_path = export_to_ppt(export_file_stem, analysis, recommendations)
+                            ppt_context = None
+                            if "competitor_data" in st.session_state:
+                                comp_df = st.session_state["competitor_data"]
+                                numeric_cols = comp_df.select_dtypes(include=[np.number]).columns.tolist()
+                                metric_name = "market_share" if "market_share" in numeric_cols else (numeric_cols[0] if numeric_cols else None)
+                                ppt_context = {}
+                                if "name" in comp_df.columns and metric_name:
+                                    top_rows = comp_df.nlargest(min(10, len(comp_df)), metric_name)
+                                    ppt_context["name_col"] = "name"
+                                    ppt_context["metric"] = metric_name
+                                    ppt_context["topN"] = top_rows.to_dict("records")
+                                if "market_share" in comp_df.columns:
+                                    share_rows = comp_df.nlargest(min(8, len(comp_df)), "market_share")
+                                    ppt_context["market_share_pie"] = [
+                                        (str(row["name"]), float(row["market_share"]))
+                                        for _, row in share_rows.iterrows()
+                                        if "name" in row
+                                    ]
+                                    hhi = float((comp_df["market_share"] ** 2).sum())
+                                    ppt_context["hhi"] = hhi
+                                    ppt_context["hhi_conc"] = (
+                                        "Highly concentrated" if hhi > 2500
+                                        else "Moderately concentrated" if hhi > 1500
+                                        else "Fragmented market"
+                                    )
+                                if {"market_share", "growth", "revenue"}.issubset(comp_df.columns):
+                                    ppt_context["positioning"] = {
+                                        "x_metric": "Market Share (%)",
+                                        "y_metric": "Growth Rate (%)",
+                                        "size_metric": "Revenue",
+                                        "points": [
+                                            {
+                                                "name": str(row["name"]),
+                                                "x": float(row["market_share"]),
+                                                "y": float(row["growth"]),
+                                                "size": float(row["revenue"]),
+                                            }
+                                            for _, row in comp_df.iterrows()
+                                        ],
+                                    }
+                            output_path = export_to_ppt(export_file_stem, analysis, recommendations, context=ppt_context)
                             st.success(f"✅ **PowerPoint Created!** \n📁 {output_path}")
                             
                             # Download button

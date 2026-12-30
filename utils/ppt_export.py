@@ -9,14 +9,20 @@ from pptx.dml.color import RGBColor
 from pptx.chart.data import CategoryChartData, ChartData, XyChartData, BubbleChartData
 from pptx.enum.chart import XL_CHART_TYPE
 from pptx.enum.shapes import MSO_AUTO_SHAPE_TYPE
+from pptx.enum.shapes import MSO_SHAPE
 
 
 # -----------------------------
 # Theme colors & style constants
 # -----------------------------
-ACCENT_COLOR = RGBColor(0x4F, 0x46, 0xE5)   # Indigo
+ACCENT_COLOR = RGBColor(0x38, 0xBD, 0xF8)   # Sky
+ACCENT_DARK = RGBColor(0x0E, 0x74, 0xA0)
 TEXT_DARK = RGBColor(0x0F, 0x17, 0x2A)       # Slate-900
+TEXT_MUTED = RGBColor(0x64, 0x74, 0x8B)      # Slate-500
 GRAY_LIGHT = RGBColor(0xF1, 0xF5, 0xF9)      # Slate-100
+WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+NAVY = RGBColor(0x0B, 0x1F, 0x33)
+CARD_WHITE = RGBColor(0xFA, 0xFB, 0xFC)
 
 
 # -----------------------------
@@ -69,9 +75,44 @@ def _apply_title_style(title_shape, size: int = 34):
         run.font.color.rgb = TEXT_DARK
 
 
+def _set_slide_background(slide, color=WHITE):
+    fill = slide.background.fill
+    fill.solid()
+    fill.fore_color.rgb = color
+
+
+def _add_slide_title(slide, title: str, kicker: str | None = None, size: int = 28):
+    _set_slide_background(slide)
+    if kicker:
+        kicker_box = slide.shapes.add_textbox(Inches(0.65), Inches(0.38), Inches(3.0), Inches(0.28))
+        tk = kicker_box.text_frame
+        tk.clear()
+        p = tk.paragraphs[0]
+        r = p.add_run()
+        _set_run(r, kicker.upper(), bold=True, size=9, color=ACCENT_DARK)
+    title_box = slide.shapes.add_textbox(Inches(0.65), Inches(0.68), Inches(12.0), Inches(0.62))
+    tf = title_box.text_frame
+    tf.clear()
+    p = tf.paragraphs[0]
+    r = p.add_run()
+    _set_run(r, title, bold=True, size=size, color=TEXT_DARK)
+
+
+def _add_card(slide, left, top, width, height, fill=WHITE, accent=ACCENT_COLOR):
+    card = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, left, top, width, height)
+    card.fill.solid()
+    card.fill.fore_color.rgb = fill
+    card.line.color.rgb = RGBColor(0xE2, 0xE8, 0xF0)
+    accent_bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, left, top, Inches(0.08), height)
+    accent_bar.fill.solid()
+    accent_bar.fill.fore_color.rgb = accent
+    accent_bar.line.fill.background()
+    return card
+
+
 def _add_accent_header(slide):
     # Thin accent bar across the top
-    left, top, width, height = Inches(0), Inches(0), Inches(10), Inches(0.15)
+    left, top, width, height = Inches(0), Inches(0), Inches(13.333), Inches(0.08)
     bar = slide.shapes.add_shape(MSO_AUTO_SHAPE_TYPE.RECTANGLE, left, top, width, height)
     bar.fill.solid()
     bar.fill.fore_color.rgb = ACCENT_COLOR
@@ -83,21 +124,22 @@ def _add_accent_header(slide):
 
 def _add_footer(slide, page_num: int):
     # Date on left
-    left_box = slide.shapes.add_textbox(Inches(0.5), Inches(7.0), Inches(4.0), Inches(0.4)).text_frame
+    left_box = slide.shapes.add_textbox(Inches(0.65), Inches(7.12), Inches(4.0), Inches(0.28)).text_frame
     left_box.clear()
     p1 = left_box.paragraphs[0]
-    _set_paragraph_font(p1, 10)
+    _set_paragraph_font(p1, 8)
     p1.text = datetime.now().strftime('%d %b %Y')
     # Page number on right
-    right_box = slide.shapes.add_textbox(Inches(8.0), Inches(7.0), Inches(2.0), Inches(0.4)).text_frame
+    right_box = slide.shapes.add_textbox(Inches(11.5), Inches(7.12), Inches(1.2), Inches(0.28)).text_frame
     right_box.clear()
     p2 = right_box.paragraphs[0]
     p2.alignment = PP_ALIGN.RIGHT
-    _set_paragraph_font(p2, 10)
+    _set_paragraph_font(p2, 8)
     p2.text = f"Page {page_num}"
 
 
 def _decorate_slide(slide, page_num: int):
+    _set_slide_background(slide)
     _add_accent_header(slide)
     _add_footer(slide, page_num)
 
@@ -330,6 +372,9 @@ def _add_column_chart(slide, title: str, categories: List[str], series_name: str
         dlabels.font.size = Pt(10)
         chart.value_axis.tick_labels.font.size = Pt(10)
         chart.category_axis.tick_labels.font.size = Pt(10)
+        chart.has_title = bool(title)
+        chart.value_axis.has_major_gridlines = True
+        chart.value_axis.major_gridlines.format.line.color.rgb = RGBColor(0xE2, 0xE8, 0xF0)
     except Exception:
         pass
     return chart
@@ -399,21 +444,33 @@ def _add_xy_or_bubble(slide, title: str, points: List[Dict[str, Any]], x_title: 
 # -----------------------------
 
 def export_to_ppt(name: str, analysis: dict, recommendations_md: str, context: Optional[Dict[str, Any]] = None) -> str:
-    """Create a formatted PPT deck from analysis and recommendations, with improved theme, headers/footers, and chart/table styling."""
+    """Create a polished, executive-style PPT deck from analysis and recommendations."""
     name = sanitize_export_name(name)
     os.makedirs("exports", exist_ok=True)
     prs = Presentation()
+    prs.slide_width = Inches(13.333)
+    prs.slide_height = Inches(7.5)
 
     page_no = 1
 
     # 1) Title Slide
-    title_slide_layout = prs.slide_layouts[0]
-    title_slide = prs.slides.add_slide(title_slide_layout)
-    title_shape = title_slide.shapes.title
-    subtitle_shape = title_slide.placeholders[1]
+    title_slide = prs.slides.add_slide(prs.slide_layouts[6])
+    _set_slide_background(title_slide, NAVY)
 
-    title_shape.text = "Consulting AI Agent — Executive Brief"
-    _apply_title_style(title_shape, size=36)
+    accent = title_slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(0.16), Inches(7.5))
+    accent.fill.solid()
+    accent.fill.fore_color.rgb = ACCENT_COLOR
+    accent.line.fill.background()
+
+    title_box = title_slide.shapes.add_textbox(Inches(0.85), Inches(1.25), Inches(11.6), Inches(1.35))
+    tf = title_box.text_frame
+    tf.clear()
+    p = tf.paragraphs[0]
+    r = p.add_run()
+    _set_run(r, "Consulting AI Agent", bold=True, size=40, color=WHITE)
+    p2 = tf.add_paragraph()
+    r2 = p2.add_run()
+    _set_run(r2, "Executive Brief", bold=False, size=24, color=ACCENT_COLOR)
 
     problem = _truncate(analysis.get('problem', ''), 220)
     objective = _truncate(analysis.get('objective', ''), 220)
@@ -425,9 +482,12 @@ def export_to_ppt(name: str, analysis: dict, recommendations_md: str, context: O
         f"Frameworks: {frameworks}",
         f"Date: {datetime.now().strftime('%d %b %Y')}"
     ]
-    subtitle_tf = subtitle_shape.text_frame
-    _add_bullets(subtitle_tf, subtitle_lines, base_size=18, max_chars_each=240)
-    _decorate_slide(title_slide, page_no)
+    subtitle_box = title_slide.shapes.add_textbox(Inches(0.9), Inches(3.05), Inches(10.8), Inches(2.25))
+    _add_bullets(subtitle_box.text_frame, subtitle_lines, base_size=16, max_chars_each=240)
+    for para in subtitle_box.text_frame.paragraphs:
+        for run in para.runs:
+            run.font.color.rgb = RGBColor(0xD9, 0xE2, 0xF0)
+    _add_accent_header(title_slide)
     page_no += 1
 
     # 1a) Agenda
@@ -450,16 +510,31 @@ def export_to_ppt(name: str, analysis: dict, recommendations_md: str, context: O
         "Recommendations",
         "Next Steps",
     ]
-    slide_ag = prs.slides.add_slide(prs.slide_layouts[1])
-    slide_ag.shapes.title.text = "Agenda"
-    _apply_title_style(slide_ag.shapes.title)
-    _add_bullets(slide_ag.placeholders[1].text_frame, [f"- {a}" for a in agenda], base_size=18)
+    slide_ag = prs.slides.add_slide(prs.slide_layouts[6])
+    _add_slide_title(slide_ag, "Agenda", "Decision journey")
+    card_w = Inches(2.82)
+    card_h = Inches(1.05)
+    for i, item in enumerate(agenda[:8]):
+        row = i // 4
+        col = i % 4
+        left = Inches(0.65 + col * 3.05)
+        top = Inches(1.55 + row * 1.35)
+        _add_card(slide_ag, left, top, card_w, card_h)
+        tf = slide_ag.shapes.add_textbox(left + Inches(0.28), top + Inches(0.18), card_w - Inches(0.45), Inches(0.68)).text_frame
+        tf.clear()
+        p = tf.paragraphs[0]
+        r = p.add_run()
+        _set_run(r, f"{i + 1:02d}", bold=True, size=12, color=ACCENT_DARK)
+        p2 = tf.add_paragraph()
+        r2 = p2.add_run()
+        _set_run(r2, item, bold=True, size=15, color=TEXT_DARK)
     _decorate_slide(slide_ag, page_no)
     page_no += 1
 
     # 2) Executive Summary (Key KPIs)
     content_layout = prs.slide_layouts[5]  # title only
-    slide_es = prs.slides.add_slide(content_layout)
+    slide_es = prs.slides.add_slide(prs.slide_layouts[6])
+    _add_slide_title(slide_es, "Executive Summary", "Key performance indicators")
     kpis = {
         "Monthly Revenue (₹)": f"{metrics.get('revenue', 0):,.0f}",
         "Variable Cost Total (₹)": f"{metrics.get('variable_cost_total', 0):,.0f}",
@@ -469,7 +544,21 @@ def export_to_ppt(name: str, analysis: dict, recommendations_md: str, context: O
         "TAM Monthly (₹)": f"{tam.get('tam_monthly_inr', 0):,.0f}",
         "TAM Yearly (₹)": f"{tam.get('tam_yearly_inr', 0):,.0f}",
     }
-    _add_kv_table(slide_es, "Executive Summary — Key KPIs", kpis)
+    kpi_items = list(kpis.items())
+    for i, (label, value) in enumerate(kpi_items):
+        row = i // 4
+        col = i % 4
+        left = Inches(0.65 + col * 3.05)
+        top = Inches(1.55 + row * 2.25)
+        _add_card(slide_es, left, top, Inches(2.82), Inches(1.78), fill=CARD_WHITE)
+        label_box = slide_es.shapes.add_textbox(left + Inches(0.25), top + Inches(0.22), Inches(2.32), Inches(0.55)).text_frame
+        label_box.clear()
+        p = label_box.paragraphs[0]
+        _set_run(p.add_run(), label, bold=True, size=11, color=TEXT_MUTED)
+        value_box = slide_es.shapes.add_textbox(left + Inches(0.25), top + Inches(0.78), Inches(2.32), Inches(0.70)).text_frame
+        value_box.clear()
+        p = value_box.paragraphs[0]
+        _set_run(p.add_run(), value, bold=True, size=20, color=TEXT_DARK)
     _decorate_slide(slide_es, page_no)
     page_no += 1
 
@@ -517,7 +606,6 @@ def export_to_ppt(name: str, analysis: dict, recommendations_md: str, context: O
     values = [
         float(metrics.get('revenue', 0) or 0),
         float(metrics.get('variable_cost_total', 0) or 0),
-        float(metrics.get('gross_profit', 0) or 0),
     ]
     _add_column_chart(slide_ch, "", categories, "Value", values, left=Inches(0.5), top=Inches(1.2), width=Inches(4.4), height=Inches(4.2))
 
