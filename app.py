@@ -198,6 +198,129 @@ def main():
         layout="wide",
         initial_sidebar_state="expanded"
     )
+    st.markdown("""
+    <style>
+    :root {
+        --brand: #2563EB;
+        --brand-soft: #EFF6FF;
+        --ink: #0F172A;
+        --muted: #64748B;
+        --line: #E2E8F0;
+        --surface: #FFFFFF;
+    }
+    .stApp {
+        background: #F8FAFC;
+    }
+    .block-container {
+        max-width: 1180px;
+        padding-top: 1.25rem;
+        padding-bottom: 3rem;
+    }
+    [data-testid="stSidebar"] {
+        background: #FFFFFF;
+        border-right: 1px solid var(--line);
+    }
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+        color: #475569;
+    }
+    [data-testid="stSidebar"] hr {
+        margin: 1.1rem 0;
+    }
+    [data-testid="stTabs"] [role="tablist"] {
+        gap: 0.35rem;
+        border-bottom: 1px solid var(--line);
+    }
+    [data-testid="stTabs"] [role="tab"] {
+        background: transparent;
+        border: 0;
+        border-radius: 10px 10px 0 0;
+        color: #64748B;
+        padding: 0.65rem 0.9rem;
+        font-weight: 650;
+    }
+    [data-testid="stTabs"] [aria-selected="true"] {
+        color: var(--brand);
+        background: var(--brand-soft);
+        border-bottom: 3px solid var(--brand);
+    }
+    [data-testid="stHeader"] {
+        background: rgba(248, 250, 252, 0.92);
+    }
+    h1, h2, h3 {
+        color: var(--ink);
+        letter-spacing: -0.02em;
+    }
+    div[data-testid="stMetric"] {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 1rem;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+    }
+    div[data-testid="stMetric"] label {
+        color: var(--muted);
+    }
+    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+        color: var(--ink);
+        font-size: 1.55rem;
+    }
+    .stButton > button, .stDownloadButton > button {
+        border-radius: 10px;
+        min-height: 42px;
+        border: 1px solid var(--line);
+        font-weight: 650;
+    }
+    .stButton > button[kind="primary"] {
+        border: 0;
+        background: var(--brand);
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.18);
+    }
+    [data-testid="stExpander"] {
+        border: 1px solid var(--line) !important;
+        border-radius: 12px;
+        background: var(--surface);
+    }
+    [data-baseweb="textarea"] textarea,
+    [data-baseweb="input"] input,
+    [data-baseweb="select"] > div {
+        border-radius: 9px !important;
+    }
+    [data-testid="stAlert"] {
+        border-radius: 12px;
+        border: 1px solid var(--line);
+    }
+    .workflow-card {
+        background: #FFFFFF;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 1rem;
+        min-height: 112px;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    }
+    .workflow-card.done {
+        border-color: #BFDBFE;
+        background: #F8FBFF;
+    }
+    .workflow-step {
+        color: #2563EB;
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+    .workflow-title {
+        color: #0F172A;
+        font-size: 1rem;
+        font-weight: 750;
+        margin-top: 0.35rem;
+    }
+    .workflow-detail {
+        color: #64748B;
+        font-size: 0.84rem;
+        margin-top: 0.25rem;
+    }
+    </style>
+    """, unsafe_allow_html=True)
     if "profit_analysis" in st.session_state:
         _migrate_profit_analysis_result(st.session_state["profit_analysis"])
     
@@ -212,56 +335,46 @@ def main():
             unsafe_allow_html=True,
         )
     st.markdown("""
-    <div style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-                padding: 1.2rem 2rem; border-radius: 15px; margin: 0.8rem 0 2rem;
-                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); border: 1px solid #2d3748;">
-        <p style="color: #90caf9; text-align: center; margin: 0.8rem 0 0 0; font-size: 1.4rem;">
+    <div style="background: linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 55%, #EEF2FF 100%);
+                padding: 1.1rem 1.5rem; border: 1px solid #DBEAFE; border-radius: 14px;
+                margin: 0.8rem 0 1.2rem; box-shadow: 0 8px 24px rgba(37,99,235,0.07);">
+        <p style="color: #1E40AF; text-align: center; margin: 0 0 0.35rem 0; font-size: 1.15rem; font-weight: 650;">
             Structure business cases, test assumptions, and prepare recommendations
         </p>
-        <p style="color: #bbdefb; text-align: center; margin: 0.5rem 0 0 0; font-size: 1.1rem;">
-            🎯 Structure → 📊 Analyze → Recommend → 📋 Export
+        <p style="color: #64748B; text-align: center; margin: 0; font-size: 0.92rem;">
+            Structure · Analyze · Recommend · Export
         </p>
     </div>
     """, unsafe_allow_html=True)
-    st.caption("Public demo · Sample figures are illustrative · Nothing is saved—do not enter sensitive data")
-    
-    # Core capabilities
-    st.markdown("""
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
-                gap: 1rem; margin: 2rem 0;">
-        <div style="background: linear-gradient(135deg, #1a202c, #2d3748); padding: 1.5rem; 
-                    border-radius: 12px; color: #64b5f6; text-align: center; 
-                    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4); border: 1px solid #4a5568;">
-            <h4 style="margin: 0 0 0.5rem 0;">Case Structuring</h4>
-            <p style="margin: 0; opacity: 0.9; color: #90caf9;">Break problems into clear workstreams</p>
-        </div>
-        <div style="background: linear-gradient(135deg, #0f3460, #1a1a2e); padding: 1.5rem; 
-                    border-radius: 12px; color: #64b5f6; text-align: center; 
-                    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4); border: 1px solid #4a5568;">
-            <h4 style="margin: 0 0 0.5rem 0;">Unit Economics</h4>
-            <p style="margin: 0; opacity: 0.9; color: #90caf9;">Estimate profitability and market size</p>
-        </div>
-        <div style="background: linear-gradient(135deg, #16213e, #2d3748); padding: 1.5rem; 
-                    border-radius: 12px; color: #64b5f6; text-align: center; 
-                    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4); border: 1px solid #4a5568;">
-            <h4 style="margin: 0 0 0.5rem 0;">Market Overview</h4>
-            <p style="margin: 0; opacity: 0.9; color: #90caf9;">Summarize competitor data from CSV</p>
-        </div>
-        <div style="background: linear-gradient(135deg, #1a1a2e, #0f3460); padding: 1.5rem; 
-                    border-radius: 12px; color: #64b5f6; text-align: center; 
-                    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4); border: 1px solid #4a5568;">
-            <h4 style="margin: 0 0 0.5rem 0;">Shareable Outputs</h4>
-            <p style="margin: 0; opacity: 0.9; color: #90caf9;">Export recommendations and analysis</p>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.caption("Public demo · Illustrative figures · Nothing is saved")
+
+    # Compact workflow status
+    workflow_items = [
+        ("1", "Define", "Problem & objective", "structured_problem" in st.session_state),
+        ("2", "Analyze", "Financials & market", "profit_analysis" in st.session_state or "tam_analysis" in st.session_state),
+        ("3", "Benchmark", "Competitors & trends", "competitor_data" in st.session_state),
+        ("4", "Recommend", "Insights & export", "recommendations" in st.session_state),
+    ]
+    workflow_cols = st.columns(4)
+    for col, (step, title, detail, done) in zip(workflow_cols, workflow_items):
+        with col:
+            state = "done" if done else ""
+            status = "Complete" if done else "Next"
+            st.markdown(
+                f'<div class="workflow-card {state}">'
+                f'<div class="workflow-step">Step {step} · {status}</div>'
+                f'<div class="workflow-title">{title}</div>'
+                f'<div class="workflow-detail">{detail}</div>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
 
     # Sidebar
     with st.sidebar:
-        st.header("🔧 Controls")
+        st.header("Workspace")
         
         # Integrated Sample Data Selector
-        st.subheader("🎬 Try a Demo Scenario")
+        st.subheader("Quick demo")
         st.caption("Sample figures and competitor data are illustrative, not company-reported facts.")
         
         # Define complete integrated scenarios
@@ -337,7 +450,7 @@ def main():
         scenario_options = ["None"] + list(integrated_scenarios.keys())
         
         selected_scenario = st.selectbox(
-            "🎯 Choose Demo Scenario",
+            "Choose Demo Scenario",
             scenario_options,
             index=scenario_options.index(current_scenario) if current_scenario in scenario_options else 0,
             help="This will populate ALL sections with related data"
